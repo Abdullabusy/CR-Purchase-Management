@@ -1,0 +1,2367 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CR Coffee Residence — Kitchen Purchase & Inventory Management System</title>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            crNavy: '#0B132B',
+            crSlate: '#1C2541',
+            crSteel: '#3A506B',
+            crSilver: '#94A3B8'
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- jsPDF CDN for PDF Generation & WhatsApp/Viber Sharing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    .drawer-enter { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-[#070D1F] dark:text-slate-100 transition-colors duration-200 min-h-screen antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Custom Confirmation / Input Modal -->
+  <div id="custom-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-2xl p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900 dark:text-white">Notice</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="text-sm text-slate-600 dark:text-slate-300 space-y-3"></div>
+      <div id="modal-footer" class="mt-5 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Invoice Preview Modal -->
+  <div id="invoice-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-3xl rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 bg-[#0B132B] text-white flex items-center justify-between">
+        <div>
+          <h3 id="invoice-modal-title" class="font-bold text-base">Attached Supplier Invoice</h3>
+          <p id="invoice-modal-meta" class="text-xs text-slate-300"></p>
+        </div>
+        <button onclick="closeInvoiceModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="invoice-modal-content" class="p-4 overflow-auto flex-1 flex items-center justify-center bg-slate-50 dark:bg-slate-950 min-h-[320px]"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: CLEAN PRODUCTION LOGIN & REGISTRATION SCREEN                  -->
+  <!-- ===================================================================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-slate-200 to-blue-100 dark:from-[#070D1F] dark:via-[#0B132B] dark:to-[#111C3A]">
+    <div class="w-full max-w-4xl grid md:grid-cols-2 rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-xl">
+      <!-- Left Brand Column -->
+      <div class="bg-gradient-to-br from-[#0B132B] via-[#162447] to-[#1F4068] text-white p-8 md:p-10 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-700/40">
+        <div>
+          <div class="flex items-center gap-4 mb-6">
+            <!-- Geometric CR Monogram SVG -->
+            <svg viewBox="0 0 220 140" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-20 h-14 rounded-2xl shadow-lg shrink-0">
+              <rect x="2" y="2" width="216" height="136" rx="26" fill="#0B132B" stroke="#94A3B8" stroke-width="3"/>
+              <path d="M104 34H68C45.9086 34 28 51.9086 28 74C28 96.0914 45.9086 114 68 114H92V94H68C56.9543 94 48 85.0457 48 74C48 62.9543 56.9543 54 68 54H138C149.046 54 158 62.9543 158 74C158 84.3 150.2 92.8 140.2 93.9L154.5 114H180L162.8 90.4C172.1 84.8 178 74.6 178 63C178 46.9837 165.016 34 149 34H104Z" fill="#FFFFFF"/>
+              <path d="M104 74H138V92H124V114H104V74Z" fill="#FFFFFF"/>
+            </svg>
+            <div>
+              <span class="text-[11px] uppercase tracking-widest text-sky-300 font-semibold">Republic of Maldives</span>
+              <h1 class="text-2xl font-extrabold tracking-tight">CR Coffee Residence</h1>
+            </div>
+          </div>
+
+          <h2 class="text-lg font-semibold text-slate-100 mb-2">Kitchen Purchase &amp; Inventory Management System</h2>
+          <p class="text-sm text-slate-300 leading-relaxed mb-6">
+            Centralized kitchen requisitions, market supply purchasing, bill archiving, stock inventory, and outlet-wise financial reporting.
+          </p>
+
+          <div class="space-y-2">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Active Restaurant Outlets</div>
+            <div id="auth-outlet-badges" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-6 mt-6 border-t border-white/10">
+          <select id="auth-lang-select" onchange="changeLanguage(this.value)" class="bg-slate-900/80 border border-slate-600 text-white text-xs rounded-xl px-3 py-2 outline-none">
+            <option value="en">English (English)</option>
+            <option value="bn">Bengali (বাংলা)</option>
+            <option value="dv">Maldives: Dhivehi (ދިވެހި)</option>
+            <option value="si">Sinhala (සිංහල)</option>
+            <option value="ne">Nepali (नेपाली)</option>
+            <option value="hi">Hindi (हिन्दी)</option>
+          </select>
+          <button type="button" onclick="toggleTheme()" class="bg-slate-900/80 hover:bg-slate-800 border border-slate-600 text-white text-xs rounded-xl px-3 py-2 flex items-center gap-1.5">
+            <i data-lucide="sun-moon" class="w-4 h-4"></i>
+            <span id="auth-theme-label">Theme</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Auth Forms Column (Zero Quick-Fill Clutter) -->
+      <div class="p-8 md:p-10 flex flex-col justify-center">
+        <div class="flex gap-2 p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 mb-6">
+          <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-[#0B132B] text-white shadow transition">
+            Staff Login
+          </button>
+          <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-300 transition">
+            Create Account
+          </button>
+        </div>
+
+        <div id="auth-error-box" class="hidden mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5 opacity-75">Staff Email Address</label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 absolute left-3.5 top-3 opacity-50"></i>
+              <input type="email" id="login-email" required placeholder="Enter your work email" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5 opacity-75">Password</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 absolute left-3.5 top-3 opacity-50"></i>
+              <input type="password" id="login-password" required placeholder="Enter your password" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+              <button type="button" onclick="togglePasswordVisibility('login-password', 'login-eye-icon')" aria-label="Toggle Password Visibility" class="absolute right-3 top-2.5 p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+                <i id="login-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#0B132B] to-[#1E293B] hover:from-[#162447] hover:to-[#334155] text-white font-semibold text-sm shadow-lg border border-slate-600/40 transition flex items-center justify-center gap-2">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+            <span>Sign In to CR Kitchen System</span>
+          </button>
+        </form>
+
+        <!-- Registration Form -->
+        <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1 opacity-75">Full Name</label>
+            <input type="text" id="reg-name" required placeholder="e.g. Ibrahim Mohamed" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider mb-1 opacity-75">Work Email</label>
+              <input type="email" id="reg-email" required placeholder="name@crcoffee.mv" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider mb-1 opacity-75">Phone Number</label>
+              <input type="tel" id="reg-phone" required placeholder="+960 7XX-XXXX" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider mb-1 opacity-75">Password</label>
+              <div class="relative">
+                <input type="password" id="reg-password" required placeholder="Create password" class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+                <button type="button" onclick="togglePasswordVisibility('reg-password', 'reg-eye-icon')" class="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-200">
+                  <i id="reg-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider mb-1 opacity-75">Staff Role</label>
+              <select id="reg-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm outline-none">
+                <option value="Purchaser">Purchaser</option>
+                <option value="Supply Buyer">Supply Buyer</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1 opacity-75">Select Assigned Outlet</label>
+            <select id="reg-outlet" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm outline-none"></select>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-300">
+            After registering, an <strong>Admin</strong> receives a notification to approve your account before you can sign in.
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0B132B] to-[#1E293B] text-white font-semibold text-sm shadow-lg border border-slate-600/40 flex items-center justify-center gap-2">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Create Account &amp; Request Approval</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: MAIN APPLICATION SHELL (HAMBURGER DRAWER + HEADER + VIEWS)    -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Header (Clean — No Horizontal Sub-Navbar Below) -->
+    <header class="sticky top-0 z-40 bg-[#0B132B] text-white border-b border-slate-800 shadow-lg">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <!-- Left: Hamburger + CR Logo + Outlet Selector -->
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <button onclick="openDrawer()" aria-label="Open Navigation Menu" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+
+          <div onclick="navigateTo('dashboard')" class="flex items-center gap-2.5 cursor-pointer">
+            <svg viewBox="0 0 220 140" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-11 h-8 rounded-lg shrink-0">
+              <rect x="2" y="2" width="216" height="136" rx="26" fill="#162447" stroke="#94A3B8" stroke-width="4"/>
+              <path d="M104 34H68C45.9086 34 28 51.9086 28 74C28 96.0914 45.9086 114 68 114H92V94H68C56.9543 94 48 85.0457 48 74C48 62.9543 56.9543 54 68 54H138C149.046 54 158 62.9543 158 74C158 84.3 150.2 92.8 140.2 93.9L154.5 114H180L162.8 90.4C172.1 84.8 178 74.6 178 63C178 46.9837 165.016 34 149 34H104Z" fill="#FFFFFF"/>
+              <path d="M104 74H138V92H124V114H104V74Z" fill="#FFFFFF"/>
+            </svg>
+            <div class="hidden lg:block leading-tight">
+              <div class="font-bold text-sm tracking-tight" data-i18n="companyName">CR Coffee Residence</div>
+              <div class="text-[10px] text-sky-300 font-medium">Kitchen Purchase &amp; Inventory</div>
+            </div>
+          </div>
+
+          <!-- Outlet Switcher -->
+          <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700 rounded-xl px-2.5 py-1.5">
+            <i data-lucide="store" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+            <select id="header-outlet-select" onchange="switchOutlet(this.value)" class="bg-transparent text-xs font-semibold text-white outline-none max-w-[130px] sm:max-w-[200px] truncate"></select>
+          </div>
+        </div>
+
+        <!-- Center: Manual Product Search Bar -->
+        <div class="flex-1 max-w-md">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-slate-400"></i>
+            <input type="text" id="global-product-search" oninput="handleGlobalSearch(this.value)" placeholder="Search kitchen items manually..." class="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-400 outline-none focus:border-sky-400" />
+            <button type="button" id="clear-search-btn" onclick="clearGlobalSearch()" class="hidden absolute right-2.5 top-2.5 text-slate-400 hover:text-white">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Admin-Only Notification Bell & User Profile -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- ONLY visible to Admin role (hidden from Super Admin, Purchaser, Supply Buyer) -->
+          <button id="admin-notif-btn" onclick="navigateTo('admin')" title="Pending Staff Approvals" class="hidden relative p-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="admin-notif-badge" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <div class="hidden sm:flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">
+            <div class="w-6 h-6 rounded-lg bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center justify-center" id="header-user-avatar">A</div>
+            <div class="leading-tight">
+              <div class="text-xs font-semibold" id="header-user-name">User</div>
+              <div class="text-[10px] text-sky-300 font-medium" id="header-user-role">Role</div>
+            </div>
+          </div>
+
+          <button onclick="logoutUser()" title="Sign Out" class="p-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/30 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Slide-out Left Hamburger Drawer -->
+    <div id="drawer-backdrop" onclick="closeDrawer()" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm"></div>
+    <aside id="left-drawer" class="fixed top-0 left-0 bottom-0 z-50 w-80 max-w-[85vw] bg-white dark:bg-[#0B132B] border-r border-slate-200 dark:border-slate-800 shadow-2xl transform -translate-x-full drawer-enter flex flex-col justify-between overflow-y-auto">
+      <div class="p-5">
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-200 dark:border-slate-800">
+          <div class="flex items-center gap-3">
+            <svg viewBox="0 0 220 140" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-11 h-8 rounded-lg">
+              <rect x="2" y="2" width="216" height="136" rx="26" fill="#0B132B" stroke="#94A3B8" stroke-width="4"/>
+              <path d="M104 34H68C45.9086 34 28 51.9086 28 74C28 96.0914 45.9086 114 68 114H92V94H68C56.9543 94 48 85.0457 48 74C48 62.9543 56.9543 54 68 54H138C149.046 54 158 62.9543 158 74C158 84.3 150.2 92.8 140.2 93.9L154.5 114H180L162.8 90.4C172.1 84.8 178 74.6 178 63C178 46.9837 165.016 34 149 34H104Z" fill="#FFFFFF"/>
+              <path d="M104 74H138V92H124V114H104V74Z" fill="#FFFFFF"/>
+            </svg>
+            <div>
+              <div class="font-bold text-sm">CR Coffee Residence</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400" id="drawer-outlet-label">Outlet</div>
+            </div>
+          </div>
+          <button onclick="closeDrawer()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <nav class="space-y-1.5">
+          <!-- 1) Dashboard -->
+          <button onclick="navigateTo('dashboard')" data-nav="dashboard" class="drawer-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition">
+            <i data-lucide="layout-dashboard" class="w-5 h-5 text-sky-500"></i>
+            <span data-i18n="navDashboard">Dashboard</span>
+          </button>
+
+          <!-- 2) Kitchen Purchase & Supply -->
+          <button onclick="navigateTo('purchase')" data-nav="purchase" class="drawer-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition">
+            <i data-lucide="shopping-cart" class="w-5 h-5 text-emerald-500"></i>
+            <span data-i18n="navPurchase">Kitchen Purchase &amp; Supply</span>
+          </button>
+
+          <!-- 3) Settings -->
+          <button onclick="navigateTo('settings')" data-nav="settings" class="drawer-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition">
+            <i data-lucide="settings" class="w-5 h-5 text-indigo-400"></i>
+            <span data-i18n="navSettings">Settings</span>
+          </button>
+
+          <!-- 4) Admin (Visible to Admin & Super Admin) -->
+          <button id="drawer-admin-btn" onclick="navigateTo('admin')" data-nav="admin" class="drawer-nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition">
+            <span class="flex items-center gap-3">
+              <i data-lucide="shield-check" class="w-5 h-5 text-amber-500"></i>
+              <span data-i18n="navAdmin">Admin</span>
+            </span>
+            <span id="drawer-admin-badge" class="hidden px-2 py-0.5 text-[11px] font-bold rounded-full bg-red-600 text-white">0</span>
+          </button>
+
+          <!-- 5) Light / Dark Mode Toggle -->
+          <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+            <span class="flex items-center gap-3">
+              <i data-lucide="sun-moon" class="w-5 h-5 text-amber-400"></i>
+              <span data-i18n="navTheme">Light / Dark Mode</span>
+            </span>
+            <span id="drawer-theme-pill" class="text-[11px] px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold">Light</span>
+          </button>
+
+          <!-- 6) Persistent Language Selector -->
+          <div class="px-3.5 py-3 rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <i data-lucide="globe" class="w-4 h-4 text-sky-500"></i>
+              <span data-i18n="navLanguage">Language</span>
+            </div>
+            <select id="drawer-lang-select" onchange="changeLanguage(this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold outline-none">
+              <option value="en">English (Default)</option>
+              <option value="bn">Bengali — বাংলা</option>
+              <option value="dv">Maldives: Dhivehi — ދިވެހި</option>
+              <option value="si">Sinhala — සිංහල</option>
+              <option value="ne">Nepali — नेपाली</option>
+              <option value="hi">Hindi — हिन्दी</option>
+            </select>
+          </div>
+
+          <!-- 7) Help & Guide -->
+          <button onclick="navigateTo('help')" data-nav="help" class="drawer-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition">
+            <i data-lucide="help-circle" class="w-5 h-5 text-teal-500"></i>
+            <span data-i18n="navHelp">Help &amp; Guide</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-5 border-t border-slate-200 dark:border-slate-800">
+        <button onclick="logoutUser()" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Dynamic Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 space-y-6">
+
+      <!-- ================================================================= -->
+      <!-- SECTION A: EXECUTIVE DASHBOARD                                    -->
+      <!-- ================================================================= -->
+      <section id="view-dashboard" class="space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#0F172A] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="dash-outlet-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400">CR Coffee Residence Male</span>
+              <span class="text-xs text-slate-400">• Live Analytics</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold mt-1" data-i18n="dashTitle">Kitchen Purchase &amp; Financial Dashboard</h2>
+          </div>
+
+          <!-- Period Filter Controls -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <button onclick="setDashFilter('today')" data-dfilter="today" class="dash-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold">Today</button>
+              <button onclick="setDashFilter('weekly')" data-dfilter="weekly" class="dash-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold">Weekly</button>
+              <button onclick="setDashFilter('monthly')" data-dfilter="monthly" class="dash-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold">Monthly</button>
+              <button onclick="setDashFilter('custom')" data-dfilter="custom" class="dash-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold">Custom Date</button>
+              <button onclick="setDashFilter('year')" data-dfilter="year" class="dash-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold">Year</button>
+            </div>
+
+            <div id="dash-custom-dates" class="hidden flex items-center gap-1.5">
+              <input type="date" id="dash-start-date" onchange="renderDashboard()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" />
+              <span class="text-xs">to</span>
+              <input type="date" id="dash-end-date" onchange="renderDashboard()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" />
+            </div>
+
+            <div id="dash-year-picker" class="hidden">
+              <select id="dash-year-select" onchange="renderDashboard()" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+                <option value="2026">2026</option>
+                <option value="2025">2025</option>
+                <option value="2024">2024</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Purchase Spend</span>
+              <div class="p-2 rounded-xl bg-sky-500/15 text-sky-500"><i data-lucide="wallet" class="w-4 h-4"></i></div>
+            </div>
+            <div id="kpi-total-spend" class="text-2xl font-extrabold text-slate-900 dark:text-white">MVR 0.00</div>
+            <div id="kpi-spend-sub" class="text-xs text-slate-400 mt-1">Filtered period total</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Purchase Orders</span>
+              <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-500"><i data-lucide="clipboard-check" class="w-4 h-4"></i></div>
+            </div>
+            <div id="kpi-order-count" class="text-2xl font-extrabold text-slate-900 dark:text-white">0</div>
+            <div id="kpi-pending-sub" class="text-xs text-amber-500 font-medium mt-1">0 pending items</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Highest Buying Item</span>
+              <div class="p-2 rounded-xl bg-amber-500/15 text-amber-500"><i data-lucide="trending-up" class="w-4 h-4"></i></div>
+            </div>
+            <div id="kpi-top-item" class="text-lg font-extrabold truncate">—</div>
+            <div id="kpi-top-item-val" class="text-xs text-slate-400 mt-1">MVR 0.00</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Top Expense Category</span>
+              <div class="p-2 rounded-xl bg-purple-500/15 text-purple-500"><i data-lucide="layers" class="w-4 h-4"></i></div>
+            </div>
+            <div id="kpi-top-cat" class="text-lg font-extrabold truncate">—</div>
+            <div id="kpi-top-cat-val" class="text-xs text-slate-400 mt-1">MVR 0.00</div>
+          </div>
+        </div>
+
+        <!-- Quick Action Shortcut Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-[#0B132B] to-[#1E293B] text-white border border-slate-700/50">
+          <div class="flex items-center gap-3">
+            <i data-lucide="shopping-bag" class="w-5 h-5 text-sky-400"></i>
+            <span class="text-xs sm:text-sm font-medium">Ready to create a kitchen order or fulfill market supplies?</span>
+          </div>
+          <button onclick="navigateTo('purchase')" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow transition">
+            Open Kitchen Purchase &amp; Supply →
+          </button>
+        </div>
+
+        <!-- Highest Buying to Lowest Buying Ranked Table + Category Breakdown -->
+        <div class="grid lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-base">Highest Buying to Lowest Buying Purchase Ranking</h3>
+                <p class="text-xs text-slate-500">Ranked by total expenditure &amp; purchased quantity</p>
+              </div>
+              <button onclick="toggleRankSort()" id="rank-sort-btn" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+                <span>Highest → Lowest</span>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-900/80 text-slate-500 uppercase text-[11px]">
+                  <tr>
+                    <th class="px-4 py-3">Rank</th>
+                    <th class="px-4 py-3">Product Name</th>
+                    <th class="px-4 py-3">Category</th>
+                    <th class="px-4 py-3 text-right">Total Qty</th>
+                    <th class="px-4 py-3 text-right">Total Price</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-ranking-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+            <div>
+              <h3 class="font-bold text-base">Category Expense Share</h3>
+              <p class="text-xs text-slate-500">Outlet spending distribution</p>
+            </div>
+            <div id="dash-category-bars" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- SECTION B: KITCHEN PURCHASE & SUPPLY WORKSPACE                    -->
+      <!-- ================================================================= -->
+      <section id="view-purchase" class="hidden space-y-6">
+        <!-- Workspace Mode Switcher (Purchaser Order Builder vs Supply Buyer Market Fulfillment) -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#0F172A] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="switchPurchaseSubTab('catalog')" id="subtab-catalog" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#0B132B] text-white shadow flex items-center gap-2">
+              <i data-lucide="list-plus" class="w-4 h-4"></i>
+              <span>1. Purchaser Requisition List</span>
+            </button>
+            <button onclick="switchPurchaseSubTab('supply')" id="subtab-supply" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2">
+              <i data-lucide="truck" class="w-4 h-4 text-emerald-500"></i>
+              <span>2. Supply Buyer Market &amp; Invoices</span>
+              <span id="pending-supply-pill" class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold">0</span>
+            </button>
+          </div>
+
+          <!-- Direct Social Share Buttons (WhatsApp & Viber: Text & PDF) -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="shareCurrentListWhatsApp('text')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+              <span>WhatsApp Text</span>
+            </button>
+            <button onclick="shareCurrentListViber('text')" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+              <span>Viber Text</span>
+            </button>
+            <button onclick="shareCurrentListPDF()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+              <span>Share / Download PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW B1: PURCHASER REQUISITION CATALOG (9 CATEGORIES) -->
+        <div id="purchase-catalog-panel" class="space-y-4">
+          <!-- Category Filter Pills + Submit Bar -->
+          <div class="bg-white dark:bg-[#0F172A] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Filter by Category</span>
+              <span id="draft-selected-count" class="text-xs font-bold text-sky-600 dark:text-sky-400">0 items selected</span>
+            </div>
+            <div id="category-pills-container" class="flex gap-2 overflow-x-auto pb-1"></div>
+          </div>
+
+          <!-- Product Grid -->
+          <div id="catalog-items-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+          <!-- Sticky Purchaser Submit Bar -->
+          <div id="purchaser-submit-bar" class="sticky bottom-3 z-30 p-4 rounded-2xl bg-[#0B132B] text-white border border-slate-700 shadow-2xl flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs text-sky-300 font-semibold" id="submit-bar-outlet">Outlet: CR Coffee Residence Male</div>
+              <div class="text-sm font-bold"><span id="submit-bar-count">0</span> items ready to submit to Supply Buyer</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="resetDraftQuantities()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">Clear Draft</button>
+              <button type="button" id="btn-submit-purchaser-order" onclick="submitPurchaserOrder()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg flex items-center gap-2">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Submit Purchase Request</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW B2: SUPPLY BUYER LINE-BY-LINE FULFILLMENT & DATE TRACKER -->
+        <div id="purchase-supply-panel" class="hidden space-y-5">
+          <!-- Date Picker & Bought / Not Bought Filter -->
+          <div class="bg-white dark:bg-[#0F172A] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="p-2.5 rounded-xl bg-sky-500/15 text-sky-500"><i data-lucide="calendar" class="w-5 h-5"></i></div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-500">Select Purchase Date</label>
+                <input type="date" id="supply-date-filter" onchange="renderSupplyFulfillment()" class="mt-0.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold outline-none" />
+              </div>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold" id="supply-unbought-stat">Not Bought: 0</span>
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold" id="supply-bought-stat">Bought &amp; Submitted: 0</span>
+            </div>
+          </div>
+
+          <!-- Section 1: Pending / Not Bought Items (Visible to Everyone) -->
+          <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-sm sm:text-base text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                  <span>Pending / Not Bought Supply Items</span>
+                </h3>
+                <p class="text-xs text-slate-500">Line-by-line market entry: Default shop "Male Shop", read-only Purchaser qty, Supply Buyer actual bought qty, invoice attachment &amp; submit.</p>
+              </div>
+            </div>
+            <div id="supply-pending-list" class="divide-y divide-slate-200 dark:divide-slate-800"></div>
+          </div>
+
+          <!-- Section 2: Bought & Submitted Items (Locked Permanently) -->
+          <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 bg-emerald-500/10 border-b border-emerald-500/20">
+              <h3 class="font-bold text-sm sm:text-base text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Bought &amp; Submitted Supply Items (Locked)</span>
+              </h3>
+              <p class="text-xs text-slate-500">Immutable record showing both Purchaser requested quantity and Supply Buyer purchased quantity + attached invoice.</p>
+            </div>
+            <div id="supply-completed-list" class="divide-y divide-slate-200 dark:divide-slate-800"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- SECTION C: SETTINGS (GROUPED LIST-TYPE CONFIGURATION)             -->
+      <!-- ================================================================= -->
+      <section id="view-settings" class="hidden max-w-4xl mx-auto space-y-5">
+        <div class="bg-white dark:bg-[#0F172A] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <h2 class="text-xl font-extrabold">System &amp; Outlet Settings</h2>
+          <p class="text-xs text-slate-500">Configure outlets, currency, appearance, backups, and cloud sync</p>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
+          <!-- Group 1: Outlet Creation & Management (Super Admin & Admin Only) -->
+          <div id="settings-outlet-group" class="p-5 space-y-4">
+            <div class="flex items-start gap-3.5">
+              <div class="p-2.5 rounded-xl bg-sky-500/15 text-sky-500 shrink-0"><i data-lucide="building-2" class="w-5 h-5"></i></div>
+              <div class="flex-1">
+                <h3 class="font-bold text-sm sm:text-base">Outlet Management (Super Admin &amp; Admin)</h3>
+                <p class="text-xs text-slate-500">Each outlet maintains isolated purchase records, stock inventory, and financial reports.</p>
+                <div id="settings-outlets-list" class="mt-3 flex flex-wrap gap-2"></div>
+                <form onsubmit="handleCreateOutlet(event)" class="mt-3 flex flex-col sm:flex-row gap-2">
+                  <input type="text" id="new-outlet-name" required placeholder="New outlet name (e.g. CR Hulhumale)" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs outline-none" />
+                  <input type="text" id="new-outlet-loc" placeholder="Island / Location" class="sm:w-44 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs outline-none" />
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-[#0B132B] hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Create Outlet</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Group 2: Currency Configuration -->
+          <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div class="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-500 shrink-0"><i data-lucide="coins" class="w-5 h-5"></i></div>
+              <div>
+                <h3 class="font-bold text-sm sm:text-base">Currency Configuration</h3>
+                <p class="text-xs text-slate-500">Default Maldivian Rufiyaa (MVR) with live display currency conversion</p>
+              </div>
+            </div>
+            <select id="settings-currency-select" onchange="changeCurrency(this.value)" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold outline-none">
+              <option value="MVR">MVR — Maldivian Rufiyaa (Default)</option>
+              <option value="USD">USD — US Dollar ($)</option>
+              <option value="EUR">EUR — Euro (€)</option>
+              <option value="LKR">LKR — Sri Lankan Rupee (Rs)</option>
+              <option value="BDT">BDT — Bangladeshi Taka (৳)</option>
+              <option value="INR">INR — Indian Rupee (₹)</option>
+            </select>
+          </div>
+
+          <!-- Group 3: Appearance & Theme Mode -->
+          <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div class="p-2.5 rounded-xl bg-amber-500/15 text-amber-500 shrink-0"><i data-lucide="sun-moon" class="w-5 h-5"></i></div>
+              <div>
+                <h3 class="font-bold text-sm sm:text-base">Appearance &amp; Theme Mode</h3>
+                <p class="text-xs text-slate-500">Switch between crisp Light Mode and sleek Dark Navy Mode</p>
+              </div>
+            </div>
+            <button onclick="toggleTheme()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 self-start sm:self-auto">
+              <i data-lucide="contrast" class="w-4 h-4"></i>
+              <span id="settings-theme-btn-text">Toggle Light / Dark</span>
+            </button>
+          </div>
+
+          <!-- Group 4: Backup & Reset Data (Super Admin & Admin Only) -->
+          <div id="settings-backup-group" class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div class="p-2.5 rounded-xl bg-purple-500/15 text-purple-500 shrink-0"><i data-lucide="database-backup" class="w-5 h-5"></i></div>
+              <div>
+                <h3 class="font-bold text-sm sm:text-base">Backup &amp; Reset Data</h3>
+                <p class="text-xs text-slate-500">Export full JSON database backup, restore from file, or reset to factory defaults</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Export JSON</button>
+              <label class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:opacity-90 text-xs font-bold cursor-pointer">
+                Restore JSON
+                <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+              </label>
+              <button onclick="confirmFactoryReset()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Reset Data</button>
+            </div>
+          </div>
+
+          <!-- Group 5: Firestore Database Sync (Super Admin & Admin Only) -->
+          <div id="settings-firestore-group" class="p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3.5">
+                <div class="p-2.5 rounded-xl bg-teal-500/15 text-teal-500 shrink-0"><i data-lucide="cloud" class="w-5 h-5"></i></div>
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base">Firestore Database for Cloud Data Sync</h3>
+                  <p class="text-xs text-slate-500">Connect your Firebase Web App config JSON to sync all outlets in real time across devices</p>
+                </div>
+              </div>
+              <span id="firestore-status-badge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 self-start">Local Storage Active</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="firebase-config-input" placeholder='Paste Firebase config JSON e.g. {"apiKey":"...","projectId":"..."}' class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-mono outline-none" />
+              <button onclick="saveFirebaseConfig()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Save &amp; Sync</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- SECTION D: ADMIN PANEL (USER CREDENTIALS, APPROVALS & PHOTOS)     -->
+      <!-- ================================================================= -->
+      <section id="view-admin" class="hidden space-y-6">
+        <div class="bg-white dark:bg-[#0F172A] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <h2 class="text-xl font-extrabold">Admin Control Center — Staff &amp; Catalog Management</h2>
+          <p class="text-xs text-slate-500">Inspect full staff login credentials, approve new registrations (Admin only), and manage product photos</p>
+        </div>
+
+        <!-- Staff & User Credentials Table -->
+        <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200 dark:border-slate-800">
+            <h3 class="font-bold text-base">Staff Accounts, Passwords &amp; Approval Queue</h3>
+            <p class="text-xs text-slate-500">Super Admin &amp; Admin can view all staff names, emails, passwords, phone numbers, and outlets. Only Admin can approve pending accounts.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 dark:bg-slate-900/80 text-slate-500 uppercase text-[11px]">
+                <tr>
+                  <th class="px-4 py-3">Staff Name</th>
+                  <th class="px-4 py-3">Email</th>
+                  <th class="px-4 py-3">Password</th>
+                  <th class="px-4 py-3">Phone</th>
+                  <th class="px-4 py-3">Outlet</th>
+                  <th class="px-4 py-3">Role</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Catalog Product Photo Manager -->
+        <div class="rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-base">Product Photo Manager (Add / Remove Item Photos)</h3>
+              <p class="text-xs text-slate-500">Upload custom product thumbnails or remove existing photos</p>
+            </div>
+            <input type="text" id="admin-photo-search" oninput="renderAdminPhotoManager()" placeholder="Filter products..." class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs outline-none sm:w-64" />
+          </div>
+          <div id="admin-photo-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[480px] overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- SECTION E: HELP & WORKFLOW GUIDE                                  -->
+      <!-- ================================================================= -->
+      <section id="view-help" class="hidden max-w-4xl mx-auto space-y-5">
+        <div class="bg-gradient-to-r from-[#0B132B] to-[#1E293B] text-white p-6 rounded-3xl shadow-lg">
+          <h2 class="text-2xl font-extrabold">CR Kitchen System — Complete Operational Guide</h2>
+          <p class="text-sm text-slate-300 mt-1">Step-by-step instructions for Purchasers, Supply Buyers, Admins, and Super Admins</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-500 font-bold flex items-center justify-center">1</div>
+            <h3 class="font-bold text-base">How Purchaser Adds &amp; Submits Supply Requests</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Select your active outlet from the top header (<strong>CR Coffee Residence Male</strong>, <strong>Dinners Residence</strong>, or <strong>CR Xclusive</strong>). Open <strong>Kitchen Purchase &amp; Supply</strong> from the left hamburger menu, enter required quantities (default 0) and units (<strong>gm, kg, bag, pkt, pcs, ltr, box</strong>), then click <strong>Submit Purchase Request</strong>. Once submitted, the date/time is stamped and the request cannot be altered.
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 font-bold flex items-center justify-center">2</div>
+            <h3 class="font-bold text-base">How Supply Buyer Enters Bought Qty &amp; Submits</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Switch to <strong>2. Supply Buyer Market &amp; Invoices</strong>. Each requested product appears line by line with <strong>Supplier/Shop Name</strong> (defaulting to <em>Male Shop</em>), the read-only Purchaser quantity, an editable <strong>Actual Bought Quantity</strong> &amp; unit price box, an <strong>Attach Invoice</strong> paperclip button, and a <strong>Submit</strong> button. Submitting locks that row permanently.
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-500 font-bold flex items-center justify-center">3</div>
+            <h3 class="font-bold text-base">Attaching Invoices &amp; Viewing Unbought Items</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Only the <strong>Supply Buyer</strong> can attach bill photos or PDF invoices to items. Purchasers and Admins can click <strong>View Invoice</strong> in read-only mode. Use the <strong>Select Purchase Date</strong> picker to inspect which items were bought or left unbought on any date.
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-500 font-bold flex items-center justify-center">4</div>
+            <h3 class="font-bold text-base">WhatsApp / Viber Sharing &amp; Admin Approvals</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Click <strong>WhatsApp Text</strong>, <strong>Viber Text</strong>, or <strong>Share / Download PDF</strong> at any time to send formatted purchase lists or PDF reports directly to your team chat. When new staff register, only the <strong>Admin</strong> receives the bell notification to approve their account.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT ENGINE                                         -->
+  <!-- ===================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. CONSTANTS, DEFAULT OUTLETS, DEFAULT USERS & COMPLETE SCANNED CATALOG
+    // -------------------------------------------------------------------------
+    const STORAGE_KEY = 'cr_coffee_residence_db_v1';
+
+    const DEFAULT_OUTLETS = [
+      { id: 'outlet-male', name: 'CR Coffee Residence Male', location: 'Malé, Maldives' },
+      { id: 'outlet-dinners', name: 'Dinners Residence', location: 'Malé, Maldives' },
+      { id: 'outlet-xclusive', name: 'CR Xclusive', location: 'Hulhumalé, Maldives' }
+    ];
+
+    const DEFAULT_USERS = [
+      { id: 'u-super', name: 'Super Admin', email: 'superadmin@crcoffee.mv', password: 'super123', phone: '+960 777-0001', role: 'Super Admin', outletId: 'outlet-male', status: 'approved' },
+      { id: 'u-admin', name: 'Outlet Admin', email: 'admin@crcoffee.mv', password: 'admin123', phone: '+960 777-0002', role: 'Admin', outletId: 'outlet-male', status: 'approved' },
+      { id: 'u-purchaser', name: 'Kitchen Purchaser', email: 'purchaser@crcoffee.mv', password: 'purchase123', phone: '+960 777-0003', role: 'Purchaser', outletId: 'outlet-male', status: 'approved' },
+      { id: 'u-buyer', name: 'Market Supply Buyer', email: 'buyer@crcoffee.mv', password: 'buyer123', phone: '+960 777-0004', role: 'Supply Buyer', outletId: 'outlet-male', status: 'approved' }
+    ];
+
+    const CURRENCY_RATES = {
+      MVR: { symbol: 'MVR ', rate: 1 },
+      USD: { symbol: '$', rate: 0.065 },
+      EUR: { symbol: '€', rate: 0.060 },
+      LKR: { symbol: 'Rs ', rate: 19.5 },
+      BDT: { symbol: '৳', rate: 7.75 },
+      INR: { symbol: '₹', rate: 5.45 }
+    };
+
+    const UNITS = ['gm', 'kg', 'bag', 'pkt', 'pcs', 'ltr', 'box'];
+
+    const RAW_CATALOG = [
+      // Vegetable & Fruits
+      ['Onion', 'Vegetable & Fruits', 'kg', '🧅'],
+      ['Garlic', 'Vegetable & Fruits', 'kg', '🧄'],
+      ['Curry leaf', 'Vegetable & Fruits', 'gm', '🌿'],
+      ['Ginger', 'Vegetable & Fruits', 'kg', '🫚'],
+      ['Carrot', 'Vegetable & Fruits', 'kg', '🥕'],
+      ['Leeks', 'Vegetable & Fruits', 'kg', '🥬'],
+      ['White Cabbage', 'Vegetable & Fruits', 'kg', '🥬'],
+      ['Red Cabbage', 'Vegetable & Fruits', 'kg', '🟣'],
+      ['Bell Peppers (Green/Red/Yellow)', 'Vegetable & Fruits', 'kg', '🫑'],
+      ['Potato', 'Vegetable & Fruits', 'bag', '🥔'],
+      ['Tomato', 'Vegetable & Fruits', 'kg', '🍅'],
+      ['Lime', 'Vegetable & Fruits', 'kg', '🍋'],
+      ['Pandan leaf', 'Vegetable & Fruits', 'gm', '🍃'],
+      ['Fresh Coriander leaf', 'Vegetable & Fruits', 'gm', '🌿'],
+      ['Cucumber', 'Vegetable & Fruits', 'kg', '🥒'],
+      ['Iceberg lettuce', 'Vegetable & Fruits', 'kg', '🥗'],
+      ['Local lettuce', 'Vegetable & Fruits', 'kg', '🥬'],
+      ['Green chilli', 'Vegetable & Fruits', 'kg', '🌶️'],
+      ['Maldivian chilli', 'Vegetable & Fruits', 'gm', '🌶️'],
+      ['Broccoli', 'Vegetable & Fruits', 'kg', '🥦'],
+      ['Lemon Grass', 'Vegetable & Fruits', 'gm', '🌾'],
+      ['Kankung', 'Vegetable & Fruits', 'kg', '🌿'],
+      ['Green Beans', 'Vegetable & Fruits', 'kg', '🫛'],
+      ['Apple (Green)', 'Vegetable & Fruits', 'kg', '🍏'],
+      ['Orange', 'Vegetable & Fruits', 'kg', '🍊'],
+      ['Pineapple', 'Vegetable & Fruits', 'pcs', '🍍'],
+
+      // Masala / Spices
+      ['Black Pepper', 'Masala / Spices', 'gm', '🫙'],
+      ['Chilli Powder', 'Masala / Spices', 'kg', '🌶️'],
+      ['Chilli Flex', 'Masala / Spices', 'gm', '🌶️'],
+      ['Turmeric Powder', 'Masala / Spices', 'gm', '🟡'],
+      ['Coriander Powder / Coriander Seed', 'Masala / Spices', 'gm', '🌾'],
+      ['Cumin Powder / Cumin Seed', 'Masala / Spices', 'gm', '🫘'],
+      ['Chicken Stock Powder', 'Masala / Spices', 'kg', '🍲'],
+      ['Curry Powder - (Chicken/Beef)', 'Masala / Spices', 'kg', '🍛'],
+      ['Chicken Masala', 'Masala / Spices', 'gm', '🍗'],
+      ['Biriyani Masala', 'Masala / Spices', 'gm', '🥘'],
+      ['Coriander Seeds', 'Masala / Spices', 'gm', '🌰'],
+      ['Cardamom / Star anise', 'Masala / Spices', 'gm', '⭐'],
+      ['Cinnamon Stick', 'Masala / Spices', 'gm', '🪵'],
+      ['Dried Rosemary', 'Masala / Spices', 'gm', '🌿'],
+      ['Dried Oregano', 'Masala / Spices', 'gm', '🌿'],
+      ['Dried Basil', 'Masala / Spices', 'gm', '🍃'],
+      ['Coconut Milk Powder', 'Masala / Spices', 'kg', '🥥'],
+      ['Cashew Nuts', 'Masala / Spices', 'kg', '🥜'],
+      ['Mango Chutney', 'Masala / Spices', 'kg', '🥭'],
+      ['Cloves', 'Masala / Spices', 'gm', '🤎'],
+      ['Bay leaf', 'Masala / Spices', 'gm', '🍃'],
+      ['Pasta', 'Masala / Spices', 'kg', '🍝'],
+      ['Penne', 'Masala / Spices', 'kg', '🍝'],
+      ['Spaghetti', 'Masala / Spices', 'kg', '🍝'],
+
+      // Sauce, Paste, Canned
+      ['Tuna Canned', 'Sauce, Paste, Canned', 'box', '🥫'],
+      ['Tomato Paste', 'Sauce, Paste, Canned', 'kg', '🥫'],
+      ['Peeled Tomato', 'Sauce, Paste, Canned', 'kg', '🍅'],
+      ['Mushroom Canned', 'Sauce, Paste, Canned', 'pcs', '🍄'],
+      ['Tomato Ketchup', 'Sauce, Paste, Canned', 'ltr', '🍾'],
+      ['Oyster Sauce', 'Sauce, Paste, Canned', 'ltr', '🍶'],
+      ['Soya Sauce', 'Sauce, Paste, Canned', 'ltr', '🍶'],
+      ['BBQ Sauce', 'Sauce, Paste, Canned', 'ltr', '🍖'],
+      ['White Vinegar', 'Sauce, Paste, Canned', 'ltr', '🧴'],
+      ['Honey', 'Sauce, Paste, Canned', 'kg', '🍯'],
+      ['Mustard Cream', 'Sauce, Paste, Canned', 'kg', '🟡'],
+      ['Baked Beans', 'Sauce, Paste, Canned', 'pcs', '🥫'],
+      ['Rose Water', 'Sauce, Paste, Canned', 'ltr', '🌹'],
+      ['Ghee', 'Sauce, Paste, Canned', 'kg', '🧈'],
+
+      // Meat / Fish / Seafood Frozen
+      ['Chicken (1000gm/1200gm) Whole', 'Meat / Fish / Seafood Frozen', 'kg', '🍗'],
+      ['Boneless Chicken', 'Meat / Fish / Seafood Frozen', 'kg', '🥩'],
+      ['Beef', 'Meat / Fish / Seafood Frozen', 'kg', '🥩'],
+      ['Chicken Bacon', 'Meat / Fish / Seafood Frozen', 'pkt', '🥓'],
+      ['Beef Bacon', 'Meat / Fish / Seafood Frozen', 'pkt', '🥓'],
+      ['Fresh Raw Tuna', 'Meat / Fish / Seafood Frozen', 'kg', '🐟'],
+      ['Chicken Pepperoni', 'Meat / Fish / Seafood Frozen', 'pkt', '🍕'],
+      ['Beef Pepperoni', 'Meat / Fish / Seafood Frozen', 'pkt', '🍕'],
+      ['Mutton', 'Meat / Fish / Seafood Frozen', 'kg', '🍖'],
+      ['Octopus', 'Meat / Fish / Seafood Frozen', 'kg', '🐙'],
+      ['Squid / Cuttlefish', 'Meat / Fish / Seafood Frozen', 'kg', '🦑'],
+      ['Prawns', 'Meat / Fish / Seafood Frozen', 'kg', '🦐'],
+      ['Shrimps', 'Meat / Fish / Seafood Frozen', 'kg', '🍤'],
+      ['Chicken Sausage', 'Meat / Fish / Seafood Frozen', 'pkt', '🌭'],
+      ['French Fries', 'Meat / Fish / Seafood Frozen', 'bag', '🍟'],
+      ['Chicken Nuggets', 'Meat / Fish / Seafood Frozen', 'pkt', '🍗'],
+      ['Potato wedges', 'Meat / Fish / Seafood Frozen', 'bag', '🥔'],
+
+      // Other Goods
+      ['Tooth pick', 'Other Goods', 'box', '🪥'],
+      ['Kitchen hair net', 'Other Goods', 'pkt', '🧢'],
+      ['Hand Gloves / Lunch Sheet', 'Other Goods', 'box', '🧤'],
+      ['Plastic Bag (S/M/L/XL)', 'Other Goods', 'pkt', '🛍️'],
+      ['Dustbin Bag', 'Other Goods', 'pkt', '🗑️'],
+      ['Mama Lemon', 'Other Goods', 'ltr', '🧴'],
+      ['Sponge', 'Other Goods', 'pkt', '🧽'],
+      ['Spring Whole', 'Other Goods', 'pcs', '🌀'],
+      ['Cling Film', 'Other Goods', 'box', '🎞️'],
+      ['Aluminum Foil', 'Other Goods', 'box', '🪙'],
+      ['Takeaway Cap (S/M/L)', 'Other Goods', 'pkt', '🥤'],
+      ['Cutting Board', 'Other Goods', 'pcs', '🪵'],
+      ['Kitchen Knife', 'Other Goods', 'pcs', '🔪'],
+      ['Rubber Band', 'Other Goods', 'pkt', '⭕'],
+      ['Chilli Pest Pkt', 'Other Goods', 'box', '🌶️'],
+      ['Chafing Fuel Gel', 'Other Goods', 'pcs', '🔥'],
+      ['Lighter', 'Other Goods', 'pcs', '🔥'],
+      ['Detergent Powder', 'Other Goods', 'bag', '🧼'],
+      ['Lunch Sheet', 'Other Goods', 'pkt', '📄'],
+
+      // Dairy Products
+      ['Mozzarella Cheese', 'Dairy Products', 'kg', '🧀'],
+      ['Parmesan Cheese', 'Dairy Products', 'kg', '🧀'],
+      ['Slice Cheese', 'Dairy Products', 'pkt', '🧀'],
+      ['Cooking/Whipping Cream', 'Dairy Products', 'ltr', '🥛'],
+      ['Fresh Milk/Powder Milk', 'Dairy Products', 'ltr', '🥛'],
+      ['Butter (Salted/Unsalted)', 'Dairy Products', 'kg', '🧈'],
+      ['Mayonnaise', 'Dairy Products', 'kg', '🫙'],
+      ['Egg (White/Brown)', 'Dairy Products', 'box', '🥚'],
+      ['Yogurt', 'Dairy Products', 'kg', '🥣'],
+
+      // Oil
+      ['Cooking Oil (Vegetable)', 'Oil', 'ltr', '🫗'],
+      ['Corn Oil', 'Oil', 'ltr', '🌽'],
+      ['Mustard Oil', 'Oil', 'ltr', '🟡'],
+      ['Olive Oil', 'Oil', 'ltr', '🫒'],
+      ['Sesame Oil', 'Oil', 'ltr', '🍶'],
+
+      // Bread Items
+      ['Burger Buns', 'Bread Items', 'pkt', '🍔'],
+      ['Submarine Buns', 'Bread Items', 'pkt', '🥖'],
+      ['Sandwich Bread', 'Bread Items', 'pkt', '🍞'],
+
+      // Dried Goods
+      ['Salt', 'Dried Goods', 'kg', '🧂'],
+      ['Sugar', 'Dried Goods', 'bag', '🍬'],
+      ['Rice (Basmati)', 'Dried Goods', 'bag', '🍚'],
+      ['Rice (Red)', 'Dried Goods', 'bag', '🌾'],
+      ['Rice (Staff)', 'Dried Goods', 'bag', '🍚'],
+      ['Flour (Local)', 'Dried Goods', 'bag', '🌾'],
+      ['Corn Flour', 'Dried Goods', 'kg', '🌽'],
+      ['Bread crumbs', 'Dried Goods', 'kg', '🍞'],
+      ['Noodles Mamee', 'Dried Goods', 'box', '🍜'],
+      ['Noodles Harischandra', 'Dried Goods', 'pkt', '🍜'],
+      ['Brown Sugar', 'Dried Goods', 'kg', '🟫'],
+      ['Baking Powder', 'Dried Goods', 'gm', '🧁'],
+      ['Yeast', 'Dried Goods', 'gm', '🍞'],
+      ['Papadam', 'Dried Goods', 'pkt', '🫓'],
+      ['Cashew Nuts (Dried)', 'Dried Goods', 'kg', '🥜'],
+      ['Raisin (Red/Black)', 'Dried Goods', 'kg', '🍇'],
+      ['Red Colour', 'Dried Goods', 'gm', '🔴'],
+      ['Coconut', 'Dried Goods', 'pcs', '🥥'],
+      ['Vanilla Essence', 'Dried Goods', 'ltr', '🧪']
+    ];
+
+    const I18N = {
+      en: { navDashboard: 'Dashboard', navPurchase: 'Kitchen Purchase & Supply', navSettings: 'Settings', navAdmin: 'Admin', navTheme: 'Light / Dark Mode', navLanguage: 'Language', navHelp: 'Help & Guide', dashTitle: 'Kitchen Purchase & Financial Dashboard' },
+      bn: { navDashboard: 'ড্যাশবোর্ড', navPurchase: 'কিচেন ক্রয় ও সাপ্লাই', navSettings: 'সেটিংস', navAdmin: 'অ্যাডমিন', navTheme: 'লাইট / ডার্ক মোড', navLanguage: 'ভাষা', navHelp: 'সহায়তা ও গাইড', dashTitle: 'কিচেন ক্রয় ও আর্থিক ড্যাশবোর্ড' },
+      dv: { navDashboard: 'ޑޭޝްބޯޑް', navPurchase: 'ބަދިގޭގެ ޕާޗޭސް އަދި ސަޕްލައި', navSettings: 'ސެޓިންގްސް', navAdmin: 'އެޑްމިން', navTheme: 'އަލި / އަނދިރި މޯޑް', navLanguage: 'ބަސް', navHelp: 'އެހީ އަދި ގައިޑް', dashTitle: 'ބަދިގޭގެ ޕާޗޭސް އަދި މާލީ ޑޭޝްބޯޑް' },
+      si: { navDashboard: 'උපකරණ පුවරුව', navPurchase: 'මුළුතැන්ගෙයි මිලදී ගැනීම්', navSettings: 'සැකසුම්', navAdmin: 'පරිපාලක', navTheme: 'ආලෝක / අඳුරු ප්‍රකාරය', navLanguage: 'භාෂාව', navHelp: 'උදව් සහ මාර්ගෝපදේශය', dashTitle: 'මුළුතැන්ගෙයි මිලදී ගැනීම් සහ මූල්‍ය උපකරණ පුවරුව' },
+      ne: { navDashboard: 'ड्यासबोर्ड', navPurchase: 'किचन खरिद र आपूर्ति', navSettings: 'सेटिङहरू', navAdmin: 'एडमिन', navTheme: 'लाइट / डार्क मोड', navLanguage: 'भाषा', navHelp: 'सहायता र गाइड', dashTitle: 'किचन खरिद र वित्तीय ड्यासबोर्ड' },
+      hi: { navDashboard: 'डैशबोर्ड', navPurchase: 'किचन खरीद और सप्लाई', navSettings: 'सेटिंग्स', navAdmin: 'एडमिन', navTheme: 'लाइट / डार्क मोड', navLanguage: 'भाषा', navHelp: 'सहायता और गाइड', dashTitle: 'किचन खरीद और वित्तीय डैशबोर्ड' }
+    };
+
+    // -------------------------------------------------------------------------
+    // 2. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+    // -------------------------------------------------------------------------
+    function todayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function buildDefaultCatalog() {
+      return RAW_CATALOG.map((row, idx) => ({
+        id: `cat-item-${idx + 1}`,
+        name: row[0],
+        category: row[1],
+        defaultUnit: row[2],
+        emoji: row[3],
+        photoUrl: ''
+      }));
+    }
+
+    function buildSampleOrders() {
+      const today = todayISO();
+      return [
+        {
+          id: 'po-sample-1',
+          outletId: 'outlet-male',
+          date: today,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          purchaserName: 'Kitchen Purchaser',
+          items: [
+            { lineId: 'ln-101', itemId: 'cat-item-1', name: 'Onion', category: 'Vegetable & Fruits', reqQty: 15, reqUnit: 'kg', shopName: 'Male Shop', boughtQty: 15, boughtUnit: 'kg', unitPrice: 18, totalPrice: 270, status: 'submitted', invoiceData: '', invoiceName: '' },
+            { lineId: 'ln-102', itemId: 'cat-item-66', name: 'Fresh Raw Tuna', category: 'Meat / Fish / Seafood Frozen', reqQty: 10, reqUnit: 'kg', shopName: 'Male Shop', boughtQty: 10, boughtUnit: 'kg', unitPrice: 95, totalPrice: 950, status: 'submitted', invoiceData: '', invoiceName: '' },
+            { lineId: 'ln-103', itemId: 'cat-item-11', name: 'Tomato', category: 'Vegetable & Fruits', reqQty: 8, reqUnit: 'kg', shopName: 'Male Shop', boughtQty: 8, boughtUnit: 'kg', unitPrice: 0, totalPrice: 0, status: 'pending', invoiceData: '', invoiceName: '' }
+          ]
+        }
+      ];
+    }
+
+    let state = {
+      currentUser: null,
+      activeOutletId: 'outlet-male',
+      activeView: 'dashboard',
+      purchaseSubTab: 'catalog',
+      selectedCategory: 'All',
+      searchQuery: '',
+      theme: 'light',
+      lang: 'en',
+      currency: 'MVR',
+      dashFilter: 'monthly',
+      rankSortDesc: true,
+      outlets: DEFAULT_OUTLETS,
+      users: DEFAULT_USERS,
+      catalog: buildDefaultCatalog(),
+      orders: buildSampleOrders(),
+      draftQtys: {},
+      draftUnits: {},
+      supplyEdits: {}
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          if (!state.outlets || !state.outlets.length) state.outlets = DEFAULT_OUTLETS;
+          if (!state.users || !state.users.length) state.users = DEFAULT_USERS;
+          if (!state.catalog || !state.catalog.length) state.catalog = buildDefaultCatalog();
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          currentUser: state.currentUser,
+          activeOutletId: state.activeOutletId,
+          theme: state.theme,
+          lang: state.lang,
+          currency: state.currency,
+          outlets: state.outlets,
+          users: state.users,
+          catalog: state.catalog,
+          orders: state.orders
+        }));
+      } catch (e) {
+        console.warn('Storage quota warning:', e);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. HELPER UTILITIES (MONEY, TOAST, THEME, LANGUAGE, PASSWORD EYE)
+    // -------------------------------------------------------------------------
+    function formatMoney(mvrAmount) {
+      const cfg = CURRENCY_RATES[state.currency] || CURRENCY_RATES.MVR;
+      const val = (Number(mvrAmount) || 0) * cfg.rate;
+      return `${cfg.symbol}${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-red-600 text-white border-red-400'
+        : 'bg-[#0B132B] text-white border-slate-600';
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all ${colors}`;
+      el.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3500);
+    }
+
+    function applyTheme() {
+      const isDark = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      const pill = document.getElementById('drawer-theme-pill');
+      if (pill) pill.textContent = isDark ? 'Dark' : 'Light';
+      const authLabel = document.getElementById('auth-theme-label');
+      if (authLabel) authLabel.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    }
+
+    function applyLanguage() {
+      const dict = I18N[state.lang] || I18N.en;
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === 'dv' ? 'rtl' : 'ltr';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      const s1 = document.getElementById('auth-lang-select');
+      const s2 = document.getElementById('drawer-lang-select');
+      if (s1) s1.value = state.lang;
+      if (s2) s2.value = state.lang;
+    }
+
+    function changeLanguage(newLang) {
+      state.lang = newLang;
+      applyLanguage();
+      saveState();
+      showToast('Language updated & saved');
+    }
+
+    function togglePasswordVisibility(inputId, iconId) {
+      const input = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      if (icon) {
+        icon.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+        lucide.createIcons();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. AUTHENTICATION (LOGIN, REGISTRATION, ADMIN-ONLY APPROVALS)
+    // -------------------------------------------------------------------------
+    function renderAuthOutlets() {
+      const badges = document.getElementById('auth-outlet-badges');
+      const regSelect = document.getElementById('reg-outlet');
+      if (badges) {
+        badges.innerHTML = state.outlets.map(o => `
+          <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs">
+            <i data-lucide="store" class="w-4 h-4 text-sky-300 shrink-0"></i>
+            <div>
+              <div class="font-semibold text-white">${o.name}</div>
+              <div class="text-[11px] text-slate-300">${o.location || 'Maldives'}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+      if (regSelect) {
+        regSelect.innerHTML = state.outlets.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+      document.getElementById('register-form').classList.toggle('hidden', isLogin);
+      document.getElementById('auth-error-box').classList.add('hidden');
+
+      const btnLogin = document.getElementById('tab-btn-login');
+      const btnReg = document.getElementById('tab-btn-register');
+      if (isLogin) {
+        btnLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-[#0B132B] text-white shadow transition';
+        btnReg.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-300 transition';
+      } else {
+        btnReg.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-[#0B132B] text-white shadow transition';
+        btnLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-300 transition';
+      }
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+      const errBox = document.getElementById('auth-error-box');
+
+      const user = state.users.find(u => u.email.toLowerCase() === email && u.password === pass);
+      if (!user) {
+        errBox.textContent = 'Invalid email address or password. Please check your credentials.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (user.status !== 'approved') {
+        errBox.textContent = 'Your account is awaiting Admin approval. Please ask an Admin to approve your account first.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      state.currentUser = user;
+      if (user.outletId && state.outlets.some(o => o.id === user.outletId)) {
+        state.activeOutletId = user.outletId;
+      }
+      saveState();
+      enterAppShell();
+      showToast(`Welcome back, ${user.name} (${user.role})`);
+    }
+
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const role = document.getElementById('reg-role').value;
+      const outletId = document.getElementById('reg-outlet').value;
+      const errBox = document.getElementById('auth-error-box');
+
+      if (state.users.some(u => u.email.toLowerCase() === email)) {
+        errBox.textContent = 'An account with this email already exists.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      state.users.push({
+        id: 'u-' + Date.now(),
+        name,
+        email,
+        password,
+        phone,
+        role,
+        outletId,
+        status: 'pending'
+      });
+      saveState();
+      e.target.reset();
+      switchAuthTab('login');
+      showToast('Account created! Admin has been notified to approve your access.');
+    }
+
+    function logoutUser() {
+      state.currentUser = null;
+      saveState();
+      closeDrawer();
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. NAVIGATION, DRAWER & ROLE-BASED ACCESS CONTROL
+    // -------------------------------------------------------------------------
+    function openDrawer() {
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+      document.getElementById('left-drawer').classList.remove('-translate-x-full');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+      document.getElementById('left-drawer').classList.add('-translate-x-full');
+    }
+
+    function enterAppShell() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      const u = state.currentUser;
+      document.getElementById('header-user-name').textContent = u.name;
+      document.getElementById('header-user-role').textContent = u.role;
+      document.getElementById('header-user-avatar').textContent = u.name.charAt(0).toUpperCase();
+
+      // Role permissions: Admin vs Super Admin
+      const isAdmin = u.role === 'Admin';
+      const isSuperAdmin = u.role === 'Super Admin';
+      const isPrivileged = isAdmin || isSuperAdmin;
+
+      document.getElementById('drawer-admin-btn').classList.toggle('hidden', !isPrivileged);
+      document.getElementById('settings-outlet-group').classList.toggle('hidden', !isPrivileged);
+      document.getElementById('settings-backup-group').classList.toggle('hidden', !isPrivileged);
+      document.getElementById('settings-firestore-group').classList.toggle('hidden', !isPrivileged);
+
+      // Notification bell ONLY for Admin (NOT Super Admin)
+      updateAdminNotificationBadges();
+
+      // Populate Outlet Selectors
+      populateOutletDropdowns();
+
+      // Set default supply date filter to today
+      const supplyDateInput = document.getElementById('supply-date-filter');
+      if (supplyDateInput && !supplyDateInput.value) supplyDateInput.value = todayISO();
+
+      document.getElementById('settings-currency-select').value = state.currency;
+      navigateTo(state.activeView || 'dashboard');
+    }
+
+    function updateAdminNotificationBadges() {
+      const pendingCount = state.users.filter(u => u.status === 'pending').length;
+      const isAdmin = state.currentUser && state.currentUser.role === 'Admin';
+
+      const bellBtn = document.getElementById('admin-notif-btn');
+      const bellBadge = document.getElementById('admin-notif-badge');
+      const drawerBadge = document.getElementById('drawer-admin-badge');
+
+      if (isAdmin) {
+        bellBtn.classList.remove('hidden');
+        bellBadge.textContent = pendingCount;
+        bellBadge.classList.toggle('hidden', pendingCount === 0);
+        drawerBadge.textContent = pendingCount;
+        drawerBadge.classList.toggle('hidden', pendingCount === 0);
+      } else {
+        bellBtn.classList.add('hidden');
+        drawerBadge.classList.add('hidden');
+      }
+    }
+
+    function populateOutletDropdowns() {
+      const sel = document.getElementById('header-outlet-select');
+      sel.innerHTML = state.outlets.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
+      sel.value = state.activeOutletId;
+
+      const activeOutlet = getActiveOutlet();
+      document.getElementById('drawer-outlet-label').textContent = activeOutlet.name;
+      document.getElementById('dash-outlet-pill').textContent = activeOutlet.name;
+      document.getElementById('submit-bar-outlet').textContent = `Outlet: ${activeOutlet.name}`;
+    }
+
+    function getActiveOutlet() {
+      return state.outlets.find(o => o.id === state.activeOutletId) || state.outlets[0];
+    }
+
+    function switchOutlet(outletId) {
+      state.activeOutletId = outletId;
+      saveState();
+      populateOutletDropdowns();
+      renderCurrentView();
+      showToast(`Switched to ${getActiveOutlet().name}`);
+    }
+
+    function navigateTo(view) {
+      state.activeView = view;
+      closeDrawer();
+
+      ['dashboard', 'purchase', 'settings', 'admin', 'help'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+
+      document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === view;
+        btn.className = active
+          ? 'drawer-nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-bold bg-[#0B132B] text-white shadow transition'
+          : 'drawer-nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition';
+      });
+
+      renderCurrentView();
+      lucide.createIcons();
+    }
+
+    function renderCurrentView() {
+      if (state.activeView === 'dashboard') renderDashboard();
+      if (state.activeView === 'purchase') renderPurchaseWorkspace();
+      if (state.activeView === 'settings') renderSettingsView();
+      if (state.activeView === 'admin') renderAdminView();
+      lucide.createIcons();
+    }
+
+    function handleGlobalSearch(q) {
+      state.searchQuery = q.trim().toLowerCase();
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !state.searchQuery);
+      if (state.activeView !== 'purchase') {
+        navigateTo('purchase');
+      } else {
+        renderPurchaseWorkspace();
+      }
+    }
+
+    function clearGlobalSearch() {
+      document.getElementById('global-product-search').value = '';
+      handleGlobalSearch('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. EXECUTIVE DASHBOARD ANALYTICS & HIGHEST -> LOWEST RANKING
+    // -------------------------------------------------------------------------
+    function setDashFilter(filter) {
+      state.dashFilter = filter;
+      document.getElementById('dash-custom-dates').classList.toggle('hidden', filter !== 'custom');
+      document.getElementById('dash-year-picker').classList.toggle('hidden', filter !== 'year');
+
+      document.querySelectorAll('.dash-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-dfilter') === filter;
+        btn.className = active
+          ? 'dash-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B132B] text-white shadow'
+          : 'dash-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300';
+      });
+      renderDashboard();
+    }
+
+    function toggleRankSort() {
+      state.rankSortDesc = !state.rankSortDesc;
+      document.getElementById('rank-sort-btn').innerHTML = `
+        <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+        <span>${state.rankSortDesc ? 'Highest → Lowest' : 'Lowest → Highest'}</span>
+      `;
+      renderDashboard();
+      lucide.createIcons();
+    }
+
+    function filterOrdersByPeriod(outletOrders) {
+      const now = new Date();
+      const todayStr = todayISO();
+
+      return outletOrders.filter(o => {
+        if (!o.date) return true;
+        if (state.dashFilter === 'today') return o.date === todayStr;
+        if (state.dashFilter === 'weekly') {
+          const d = new Date(o.date);
+          const diffDays = (now - d) / (1000 * 60 * 60 * 24);
+          return diffDays >= 0 && diffDays <= 7;
+        }
+        if (state.dashFilter === 'monthly') {
+          return o.date.slice(0, 7) === todayStr.slice(0, 7);
+        }
+        if (state.dashFilter === 'year') {
+          const yr = document.getElementById('dash-year-select').value || '2026';
+          return o.date.startsWith(yr);
+        }
+        if (state.dashFilter === 'custom') {
+          const s = document.getElementById('dash-start-date').value;
+          const e = document.getElementById('dash-end-date').value;
+          if (s && o.date < s) return false;
+          if (e && o.date > e) return false;
+          return true;
+        }
+        return true;
+      });
+    }
+
+    function renderDashboard() {
+      // Ensure active filter button styling
+      document.querySelectorAll('.dash-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-dfilter') === state.dashFilter;
+        btn.className = active
+          ? 'dash-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B132B] text-white shadow'
+          : 'dash-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300';
+      });
+
+      const outletOrders = state.orders.filter(o => o.outletId === state.activeOutletId);
+      const filteredOrders = filterOrdersByPeriod(outletOrders);
+
+      let totalSpend = 0;
+      let pendingCount = 0;
+      const itemAgg = {};
+      const catAgg = {};
+
+      filteredOrders.forEach(order => {
+        order.items.forEach(it => {
+          if (it.status !== 'submitted') {
+            pendingCount++;
+            return;
+          }
+          const lineTotal = Number(it.totalPrice) || 0;
+          const qty = Number(it.boughtQty) || 0;
+          totalSpend += lineTotal;
+
+          if (!itemAgg[it.name]) {
+            itemAgg[it.name] = { name: it.name, category: it.category, totalQty: 0, unit: it.boughtUnit || it.reqUnit, totalPrice: 0 };
+          }
+          itemAgg[it.name].totalQty += qty;
+          itemAgg[it.name].totalPrice += lineTotal;
+
+          catAgg[it.category] = (catAgg[it.category] || 0) + lineTotal;
+        });
+      });
+
+      const rankedItems = Object.values(itemAgg).sort((a, b) =>
+        state.rankSortDesc ? b.totalPrice - a.totalPrice : a.totalPrice - b.totalPrice
+      );
+
+      const sortedDesc = [...Object.values(itemAgg)].sort((a, b) => b.totalPrice - a.totalPrice);
+      const sortedCats = Object.entries(catAgg).sort((a, b) => b[1] - a[1]);
+
+      document.getElementById('kpi-total-spend').textContent = formatMoney(totalSpend);
+      document.getElementById('kpi-order-count').textContent = filteredOrders.length;
+      document.getElementById('kpi-pending-sub').textContent = `${pendingCount} pending unbought items`;
+      document.getElementById('kpi-top-item').textContent = sortedDesc[0] ? sortedDesc[0].name : '—';
+      document.getElementById('kpi-top-item-val').textContent = sortedDesc[0] ? formatMoney(sortedDesc[0].totalPrice) : formatMoney(0);
+      document.getElementById('kpi-top-cat').textContent = sortedCats[0] ? sortedCats[0][0] : '—';
+      document.getElementById('kpi-top-cat-val').textContent = sortedCats[0] ? formatMoney(sortedCats[0][1]) : formatMoney(0);
+
+      // Render Ranking Table
+      const tbody = document.getElementById('dash-ranking-tbody');
+      if (rankedItems.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-400">No completed purchases found for this outlet &amp; date range.</td></tr>`;
+      } else {
+        tbody.innerHTML = rankedItems.map((item, i) => `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/50">
+            <td class="px-4 py-3 font-bold text-slate-400">#${i + 1}</td>
+            <td class="px-4 py-3 font-bold text-slate-900 dark:text-white">${item.name}</td>
+            <td class="px-4 py-3 text-xs text-slate-500">${item.category}</td>
+            <td class="px-4 py-3 text-right font-semibold">${item.totalQty} ${item.unit}</td>
+            <td class="px-4 py-3 text-right font-extrabold text-sky-600 dark:text-sky-400">${formatMoney(item.totalPrice)}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Render Category Bars
+      const barsEl = document.getElementById('dash-category-bars');
+      if (sortedCats.length === 0) {
+        barsEl.innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">No expense data yet</div>`;
+      } else {
+        barsEl.innerHTML = sortedCats.map(([cat, amt]) => {
+          const pct = totalSpend > 0 ? Math.round((amt / totalSpend) * 100) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-semibold">
+                <span class="truncate pr-2">${cat}</span>
+                <span class="shrink-0 text-slate-500">${formatMoney(amt)} (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-[#0B132B] to-sky-500 rounded-full" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. KITCHEN PURCHASE & SUPPLY WORKSPACE (PURCHASER + SUPPLY BUYER)
+    // -------------------------------------------------------------------------
+    function switchPurchaseSubTab(tab) {
+      state.purchaseSubTab = tab;
+      const isCat = tab === 'catalog';
+      document.getElementById('purchase-catalog-panel').classList.toggle('hidden', !isCat);
+      document.getElementById('purchase-supply-panel').classList.toggle('hidden', isCat);
+
+      document.getElementById('subtab-catalog').className = isCat
+        ? 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#0B132B] text-white shadow flex items-center gap-2'
+        : 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2';
+
+      document.getElementById('subtab-supply').className = !isCat
+        ? 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#0B132B] text-white shadow flex items-center gap-2'
+        : 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2';
+
+      renderPurchaseWorkspace();
+      lucide.createIcons();
+    }
+
+    function renderPurchaseWorkspace() {
+      // Update pending supply count badge
+      const outletOrders = state.orders.filter(o => o.outletId === state.activeOutletId);
+      let pendingCount = 0;
+      outletOrders.forEach(o => o.items.forEach(it => { if (it.status !== 'submitted') pendingCount++; }));
+      document.getElementById('pending-supply-pill').textContent = pendingCount;
+
+      if (state.purchaseSubTab === 'catalog') {
+        renderCategoryPills();
+        renderCatalogGrid();
+        updateDraftSummaryBar();
+      } else {
+        renderSupplyFulfillment();
+      }
+    }
+
+    function renderCategoryPills() {
+      const cats = ['All', ...new Set(state.catalog.map(i => i.category))];
+      const container = document.getElementById('category-pills-container');
+      container.innerHTML = cats.map(c => {
+        const active = state.selectedCategory === c;
+        return `<button onclick="selectCategory('${c.replace(/'/g, "\\'")}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+          active ? 'bg-[#0B132B] text-white shadow' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+        }">${c}</button>`;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      state.selectedCategory = cat;
+      renderCategoryPills();
+      renderCatalogGrid();
+      lucide.createIcons();
+    }
+
+    function renderCatalogGrid() {
+      const role = state.currentUser?.role;
+      // Supply Buyer cannot edit Purchaser order quantities
+      const canEditPurchaserQty = role === 'Purchaser' || role === 'Admin' || role === 'Super Admin';
+      const isAdminOrSuper = role === 'Admin' || role === 'Super Admin';
+
+      const filtered = state.catalog.filter(item => {
+        const matchCat = state.selectedCategory === 'All' || item.category === state.selectedCategory;
+        const matchSearch = !state.searchQuery || item.name.toLowerCase().includes(state.searchQuery) || item.category.toLowerCase().includes(state.searchQuery);
+        return matchCat && matchSearch;
+      });
+
+      const grid = document.getElementById('catalog-items-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full p-8 text-center text-sm text-slate-400 bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800">No matching kitchen items found.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const qty = state.draftQtys[item.id] ?? 0;
+        const unit = state.draftUnits[item.id] || item.defaultUnit;
+        const hasQty = Number(qty) > 0;
+
+        const thumbHtml = item.photoUrl
+          ? `<img src="${item.photoUrl}" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0" />`
+          : `<div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl shrink-0">${item.emoji}</div>`;
+
+        const adminPhotoControls = isAdminOrSuper ? `
+          <div class="flex items-center gap-1 mt-1">
+            <label class="text-[10px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer">
+              + Photo
+              <input type="file" accept="image/*" onchange="uploadCatalogItemPhoto('${item.id}', event)" class="hidden" />
+            </label>
+            ${item.photoUrl ? `<button type="button" onclick="removeCatalogItemPhoto('${item.id}')" class="text-[10px] font-semibold text-red-500 hover:underline ml-1">Remove</button>` : ''}
+          </div>
+        ` : '';
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-[#0F172A] border ${hasQty ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-slate-200 dark:border-slate-800'} shadow-sm flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${thumbHtml}
+              <div class="min-w-0">
+                <div class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate" title="${item.name}">${item.name}</div>
+                <div class="text-[11px] text-slate-400 truncate">${item.category}</div>
+                ${adminPhotoControls}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" ${!canEditPurchaserQty ? 'disabled' : ''} onclick="adjustDraftQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-bold text-sm disabled:opacity-40">-</button>
+              <input type="number" min="0" step="any" ${!canEditPurchaserQty ? 'disabled' : ''} value="${qty}" oninput="setDraftQty('${item.id}', this.value)" class="w-14 text-center py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-extrabold outline-none disabled:opacity-50" />
+              <button type="button" ${!canEditPurchaserQty ? 'disabled' : ''} onclick="adjustDraftQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-[#0B132B] text-white font-bold text-sm disabled:opacity-40">+</button>
+              <select ${!canEditPurchaserQty ? 'disabled' : ''} onchange="setDraftUnit('${item.id}', this.value)" class="px-1.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold outline-none disabled:opacity-50">
+                ${UNITS.map(u => `<option value="${u}" ${u === unit ? 'selected' : ''}>${u}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('purchaser-submit-bar').classList.toggle('hidden', !canEditPurchaserQty);
+    }
+
+    function adjustDraftQty(itemId, delta) {
+      const cur = Number(state.draftQtys[itemId]) || 0;
+      const next = Math.max(0, cur + delta);
+      state.draftQtys[itemId] = next;
+      renderCatalogGrid();
+      updateDraftSummaryBar();
+    }
+
+    function setDraftQty(itemId, val) {
+      state.draftQtys[itemId] = Math.max(0, Number(val) || 0);
+      updateDraftSummaryBar();
+    }
+
+    function setDraftUnit(itemId, unit) {
+      state.draftUnits[itemId] = unit;
+    }
+
+    function resetDraftQuantities() {
+      state.draftQtys = {};
+      renderCatalogGrid();
+      updateDraftSummaryBar();
+    }
+
+    function updateDraftSummaryBar() {
+      const count = Object.values(state.draftQtys).filter(q => Number(q) > 0).length;
+      document.getElementById('draft-selected-count').textContent = `${count} items selected`;
+      document.getElementById('submit-bar-count').textContent = count;
+    }
+
+    function submitPurchaserOrder() {
+      const selectedEntries = Object.entries(state.draftQtys).filter(([_, q]) => Number(q) > 0);
+      if (selectedEntries.length === 0) {
+        showToast('Please enter a quantity greater than 0 for at least one item.', 'error');
+        return;
+      }
+
+      const now = new Date();
+      const orderId = 'po-' + Date.now();
+      const items = selectedEntries.map(([itemId, qty], idx) => {
+        const item = state.catalog.find(c => c.id === itemId);
+        const unit = state.draftUnits[itemId] || item.defaultUnit;
+        return {
+          lineId: `ln-${Date.now()}-${idx}`,
+          itemId: item.id,
+          name: item.name,
+          category: item.category,
+          reqQty: Number(qty),
+          reqUnit: unit,
+          shopName: 'Male Shop',
+          boughtQty: Number(qty),
+          boughtUnit: unit,
+          unitPrice: 0,
+          totalPrice: 0,
+          status: 'pending',
+          invoiceData: '',
+          invoiceName: ''
+        };
+      });
+
+      state.orders.unshift({
+        id: orderId,
+        outletId: state.activeOutletId,
+        date: todayISO(),
+        timestamp: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        purchaserName: state.currentUser.name,
+        items
+      });
+
+      state.draftQtys = {};
+      saveState();
+      showToast(`Purchase Order submitted & locked (${items.length} items) at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+      switchPurchaseSubTab('supply');
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. SUPPLY BUYER LINE-BY-LINE FULFILLMENT & INVOICE UPLOAD
+    // -------------------------------------------------------------------------
+    function renderSupplyFulfillment() {
+      const dateInput = document.getElementById('supply-date-filter');
+      const targetDate = dateInput.value || todayISO();
+
+      const role = state.currentUser?.role;
+      const isSupplyBuyer = role === 'Supply Buyer';
+
+      const outletOrders = state.orders.filter(o => o.outletId === state.activeOutletId && o.date === targetDate);
+      const pendingLines = [];
+      const completedLines = [];
+
+      outletOrders.forEach(order => {
+        order.items.forEach(line => {
+          const enriched = { ...line, orderId: order.id, orderDate: order.date, orderTime: order.timestamp, purchaserName: order.purchaserName };
+          if (line.status === 'submitted') {
+            completedLines.push(enriched);
+          } else {
+            pendingLines.push(enriched);
+          }
+        });
+      });
+
+      document.getElementById('supply-unbought-stat').textContent = `Not Bought: ${pendingLines.length}`;
+      document.getElementById('supply-bought-stat').textContent = `Bought & Submitted: ${completedLines.length}`;
+
+      // Render Pending Lines
+      const pendingContainer = document.getElementById('supply-pending-list');
+      if (pendingLines.length === 0) {
+        pendingContainer.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No pending unbought items for ${targetDate} in ${getActiveOutlet().name}.</div>`;
+      } else {
+        pendingContainer.innerHTML = pendingLines.map(line => {
+          const edit = state.supplyEdits[line.lineId] || {
+            shopName: line.shopName || 'Male Shop',
+            boughtQty: line.reqQty,
+            boughtUnit: line.reqUnit,
+            unitPrice: line.unitPrice || '',
+            invoiceData: line.invoiceData || '',
+            invoiceName: line.invoiceName || ''
+          };
+
+          // Strictly only Supply Buyer can edit bought quantity, attach invoice, and submit
+          return `
+            <div class="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white dark:bg-[#0F172A]">
+              <!-- Left: Shop/Supplier Name (Default: Male Shop) + Product Name -->
+              <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
+                <div class="sm:w-40 shrink-0">
+                  <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Supplier / Shop</label>
+                  <input type="text" ${!isSupplyBuyer ? 'disabled' : ''} value="${edit.shopName}" oninput="updateSupplyEdit('${line.lineId}', 'shopName', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold outline-none disabled:opacity-60" />
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <div class="font-bold text-sm text-slate-900 dark:text-white truncate">${line.name}</div>
+                  <div class="text-[11px] text-slate-500">Req by ${line.purchaserName} at ${line.orderTime}</div>
+                </div>
+              </div>
+
+              <!-- Middle: Read-Only Purchaser Qty + Supply Buyer Editable Qty/Unit/Price -->
+              <div class="flex flex-wrap items-center gap-2.5">
+                <div class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div class="text-[10px] uppercase font-bold text-slate-400">Purchaser Order</div>
+                  <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${line.reqQty} ${line.reqUnit}</div>
+                </div>
+
+                <div class="flex items-center gap-1.5 bg-emerald-500/5 border border-emerald-500/25 px-2.5 py-1.5 rounded-xl">
+                  <div>
+                    <label class="block text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400">Bought Qty</label>
+                    <input type="number" min="0" step="any" ${!isSupplyBuyer ? 'disabled' : ''} value="${edit.boughtQty}" oninput="updateSupplyEdit('${line.lineId}', 'boughtQty', this.value)" class="w-16 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold outline-none disabled:opacity-60" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400">Unit</label>
+                    <select ${!isSupplyBuyer ? 'disabled' : ''} onchange="updateSupplyEdit('${line.lineId}', 'boughtUnit', this.value)" class="px-1.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold outline-none disabled:opacity-60">
+                      ${UNITS.map(u => `<option value="${u}" ${u === edit.boughtUnit ? 'selected' : ''}>${u}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400">Unit Price</label>
+                    <input type="number" min="0" step="any" placeholder="0.00" ${!isSupplyBuyer ? 'disabled' : ''} value="${edit.unitPrice}" oninput="updateSupplyEdit('${line.lineId}', 'unitPrice', this.value)" class="w-20 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold outline-none disabled:opacity-60" />
+                  </div>
+                </div>
+
+                <!-- Right: Attach Invoice Icon (Supply Buyer ONLY) + Submit Button -->
+                ${isSupplyBuyer ? `
+                  <label title="${edit.invoiceName ? 'Attached: ' + edit.invoiceName : 'Attach Bill Photo or PDF'}" class="p-2.5 rounded-xl border ${edit.invoiceData ? 'bg-sky-500/20 border-sky-500 text-sky-600 dark:text-sky-300' : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'} hover:opacity-90 cursor-pointer flex items-center gap-1 text-xs font-bold">
+                    <i data-lucide="paperclip" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">${edit.invoiceData ? 'Bill Attached' : 'Attach Bill'}</span>
+                    <input type="file" accept="image/*,application/pdf" onchange="attachSupplyInvoice('${line.lineId}', event)" class="hidden" />
+                  </label>
+
+                  <button type="button" onclick="submitSupplyLine('${line.orderId}', '${line.lineId}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow flex items-center gap-1.5">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span>Submit</span>
+                  </button>
+                ` : `
+                  <span class="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[11px] font-bold">Awaiting Supply Buyer</span>
+                `}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Completed / Locked Lines
+      const completedContainer = document.getElementById('supply-completed-list');
+      if (completedLines.length === 0) {
+        completedContainer.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No items marked as bought for ${targetDate} yet.</div>`;
+      } else {
+        completedContainer.innerHTML = completedLines.map(line => `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-500/[0.03]">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[11px] font-bold">${line.shopName || 'Male Shop'}</span>
+                <span class="font-bold text-sm text-slate-900 dark:text-white">${line.name}</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold">LOCKED</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-1">
+                Ordered: <strong>${line.reqQty} ${line.reqUnit}</strong> • Bought: <strong class="text-emerald-600 dark:text-emerald-400">${line.boughtQty} ${line.boughtUnit}</strong> • Total: <strong>${formatMoney(line.totalPrice)}</strong>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              ${line.invoiceData ? `
+                <button type="button" onclick="openInvoiceModal('${line.orderId}', '${line.lineId}')" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-400 text-xs font-bold flex items-center gap-1.5">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                  <span>View Invoice</span>
+                </button>
+              ` : `<span class="text-[11px] text-slate-400">No bill attached</span>`}
+            </div>
+          </div>
+        `).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function updateSupplyEdit(lineId, field, value) {
+      if (!state.supplyEdits[lineId]) {
+        state.supplyEdits[lineId] = { shopName: 'Male Shop', boughtQty: 0, boughtUnit: 'kg', unitPrice: 0, invoiceData: '', invoiceName: '' };
+      }
+      state.supplyEdits[lineId][field] = value;
+    }
+
+    function attachSupplyInvoice(lineId, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        updateSupplyEdit(lineId, 'invoiceData', ev.target.result);
+        updateSupplyEdit(lineId, 'invoiceName', file.name);
+        renderSupplyFulfillment();
+        showToast(`Invoice "${file.name}" attached`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function submitSupplyLine(orderId, lineId) {
+      if (state.currentUser?.role !== 'Supply Buyer') {
+        showToast('Only Supply Buyer can submit market purchases.', 'error');
+        return;
+      }
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      const line = order.items.find(l => l.lineId === lineId);
+      if (!line || line.status === 'submitted') return;
+
+      const edit = state.supplyEdits[lineId] || {};
+      const boughtQty = Number(edit.boughtQty !== undefined ? edit.boughtQty : line.reqQty);
+      const boughtUnit = edit.boughtUnit || line.reqUnit;
+      const unitPrice = Number(edit.unitPrice) || 0;
+      const shopName = (edit.shopName || 'Male Shop').trim() || 'Male Shop';
+
+      line.shopName = shopName;
+      line.boughtQty = boughtQty;
+      line.boughtUnit = boughtUnit;
+      line.unitPrice = unitPrice;
+      line.totalPrice = boughtQty * unitPrice;
+      line.invoiceData = edit.invoiceData || '';
+      line.invoiceName = edit.invoiceName || '';
+      line.status = 'submitted';
+      line.submittedBy = state.currentUser.name;
+      line.submittedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      delete state.supplyEdits[lineId];
+      saveState();
+      renderPurchaseWorkspace();
+      showToast(`Submitted & locked "${line.name}" (${boughtQty} ${boughtUnit})`);
+    }
+
+    function openInvoiceModal(orderId, lineId) {
+      const order = state.orders.find(o => o.id === orderId);
+      const line = order?.items.find(l => l.lineId === lineId);
+      if (!line || !line.invoiceData) return;
+
+      document.getElementById('invoice-modal-title').textContent = `${line.name} — Supplier Invoice (${line.shopName})`;
+      document.getElementById('invoice-modal-meta').textContent = `Bought: ${line.boughtQty} ${line.boughtUnit} • Total: ${formatMoney(line.totalPrice)}`;
+      const content = document.getElementById('invoice-modal-content');
+
+      if (line.invoiceData.startsWith('data:application/pdf')) {
+        content.innerHTML = `<iframe src="${line.invoiceData}" class="w-full h-[65vh] rounded-xl border border-slate-300"></iframe>`;
+      } else {
+        content.innerHTML = `<img src="${line.invoiceData}" alt="Invoice" class="max-h-[70vh] rounded-xl shadow-lg object-contain" />`;
+      }
+
+      const modal = document.getElementById('invoice-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInvoiceModal() {
+      const modal = document.getElementById('invoice-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. DIRECT WHATSAPP & VIBER SHARING (TEXT LIST + GENERATED PDF)
+    // -------------------------------------------------------------------------
+    function buildShareSummaryData() {
+      const outlet = getActiveOutlet();
+      const targetDate = document.getElementById('supply-date-filter')?.value || todayISO();
+      const outletOrders = state.orders.filter(o => o.outletId === outlet.id && o.date === targetDate);
+
+      const rows = [];
+      let grandTotal = 0;
+      outletOrders.forEach(o => {
+        o.items.forEach(it => {
+          const isDone = it.status === 'submitted';
+          if (isDone) grandTotal += Number(it.totalPrice) || 0;
+          rows.push({
+            shop: it.shopName || 'Male Shop',
+            name: it.name,
+            req: `${it.reqQty} ${it.reqUnit}`,
+            bought: isDone ? `${it.boughtQty} ${it.boughtUnit}` : 'Pending',
+            price: isDone ? formatMoney(it.totalPrice) : '—',
+            status: isDone ? 'BOUGHT' : 'NOT BOUGHT'
+          });
+        });
+      });
+
+      return { outlet, targetDate, rows, grandTotal };
+    }
+
+    function formatShareText() {
+      const { outlet, targetDate, rows, grandTotal } = buildShareSummaryData();
+      let lines = [
+        `*CR Coffee Residence — Kitchen Supply List*`,
+        `Outlet: ${outlet.name}`,
+        `Date: ${targetDate}`,
+        `-----------------------------`
+      ];
+      if (rows.length === 0) {
+        lines.push('No items recorded for this date.');
+      } else {
+        rows.forEach((r, idx) => {
+          lines.push(`${idx + 1}. ${r.name} [${r.shop}] — Req: ${r.req} | Bought: ${r.bought} (${r.status})`);
+        });
+        lines.push(`-----------------------------`);
+        lines.push(`Total Spend: ${formatMoney(grandTotal)}`);
+      }
+      return lines.join('\n');
+    }
+
+    function shareCurrentListWhatsApp() {
+      const text = encodeURIComponent(formatShareText());
+      window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function shareCurrentListViber() {
+      const text = encodeURIComponent(formatShareText());
+      window.open(`viber://forward?text=${text}`, '_blank', 'noopener,noreferrer');
+    }
+
+    async function shareCurrentListPDF() {
+      const { outlet, targetDate, rows, grandTotal } = buildShareSummaryData();
+      if (!window.jspdf) {
+        showToast('PDF library still loading, please try again.', 'error');
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFillColor(11, 19, 43);
+      doc.rect(0, 0, 210, 28, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(16);
+      doc.text('CR Coffee Residence — Kitchen Purchase Report', 14, 13);
+      doc.setFontSize(10);
+      doc.text(`Outlet: ${outlet.name}   |   Date: ${targetDate}`, 14, 21);
+
+      doc.autoTable({
+        startY: 35,
+        head: [['#', 'Shop / Supplier', 'Item Name', 'Ordered', 'Bought', 'Status', 'Total']],
+        body: rows.length
+          ? rows.map((r, i) => [i + 1, r.shop, r.name, r.req, r.bought, r.status, r.price])
+          : [['—', '—', 'No items recorded for this date', '—', '—', '—', '—']],
+        headStyles: { fillColor: [11, 19, 43] },
+        styles: { fontSize: 9 }
+      });
+
+      const finalY = (doc.lastAutoTable?.finalY || 45) + 10;
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(11);
+      doc.text(`Grand Total Spend: ${formatMoney(grandTotal)}`, 14, finalY);
+
+      const fileName = `CR-Kitchen-${outlet.name.replace(/\s+/g, '-')}-${targetDate}.pdf`;
+      const pdfBlob = doc.output('blob');
+      const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        try {
+          await navigator.share({ files: [pdfFile], title: fileName, text: `${outlet.name} Kitchen Purchase Report (${targetDate})` });
+          return;
+        } catch (err) {
+          // Fallback to download if user cancels native share sheet
+        }
+      }
+      doc.save(fileName);
+      showToast(`PDF downloaded (${fileName}) — ready to send on WhatsApp or Viber`);
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. SETTINGS & ADMIN PANEL (OUTLETS, CURRENCY, BACKUP, USER APPROVALS)
+    // -------------------------------------------------------------------------
+    function renderSettingsView() {
+      const list = document.getElementById('settings-outlets-list');
+      list.innerHTML = state.outlets.map(o => `
+        <span class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="store" class="w-3.5 h-3.5 text-sky-500"></i>
+          <span>${o.name}</span>
+        </span>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function handleCreateOutlet(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-outlet-name').value.trim();
+      const location = document.getElementById('new-outlet-loc').value.trim() || 'Maldives';
+      if (!name) return;
+
+      const newOutlet = { id: 'outlet-' + Date.now(), name, location };
+      state.outlets.push(newOutlet);
+      state.activeOutletId = newOutlet.id;
+      saveState();
+      e.target.reset();
+      populateOutletDropdowns();
+      renderSettingsView();
+      showToast(`Outlet "${name}" created & activated`);
+    }
+
+    function changeCurrency(curr) {
+      state.currency = curr;
+      saveState();
+      showToast(`Display currency changed to ${curr}`);
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CR-Coffee-Residence-Backup-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Full system JSON backup downloaded');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (imported.outlets && imported.users && imported.orders) {
+            state = { ...state, ...imported };
+            saveState();
+            enterAppShell();
+            showToast('Backup restored successfully');
+          } else {
+            showToast('Invalid backup JSON format', 'error');
+          }
+        } catch {
+          showToast('Could not parse backup JSON file', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmFactoryReset() {
+      openModal(
+        'Reset System Data?',
+        'This will reset all outlets, purchase orders, and custom photos back to factory defaults.',
+        `
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+          <button onclick="executeFactoryReset()" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">Yes, Reset Everything</button>
+        `
+      );
+    }
+
+    function executeFactoryReset() {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    function saveFirebaseConfig() {
+      const raw = document.getElementById('firebase-config-input').value.trim();
+      if (!raw) {
+        showToast('Paste a valid Firebase config JSON object first.', 'error');
+        return;
+      }
+      try {
+        JSON.parse(raw);
+        localStorage.setItem('cr_firebase_config', raw);
+        document.getElementById('firestore-status-badge').textContent = 'Firebase Config Saved';
+        showToast('Firebase configuration saved for multi-device sync');
+      } catch {
+        showToast('Invalid JSON format in Firebase config.', 'error');
+      }
+    }
+
+    function renderAdminView() {
+      const isAdmin = state.currentUser?.role === 'Admin';
+      const tbody = document.getElementById('admin-users-tbody');
+
+      tbody.innerHTML = state.users.map(u => {
+        const outletObj = state.outlets.find(o => o.id === u.outletId);
+        const outletName = outletObj ? outletObj.name : 'CR Coffee Residence Male';
+        const isPending = u.status === 'pending';
+
+        // ONLY Admin role can approve pending users (Super Admin can view credentials & edit, but approval button is Admin-only)
+        const approveBtns = (isPending && isAdmin) ? `
+          <button onclick="approveUserAccount('${u.id}', 'approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Approve</button>
+          <button onclick="approveUserAccount('${u.id}', 'rejected')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold">Reject</button>
+        ` : '';
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/50">
+            <td class="px-4 py-3 font-bold">${u.name}</td>
+            <td class="px-4 py-3">${u.email}</td>
+            <td class="px-4 py-3 font-mono text-sky-600 dark:text-sky-400 font-semibold">${u.password}</td>
+            <td class="px-4 py-3">${u.phone || '—'}</td>
+            <td class="px-4 py-3">${outletName}</td>
+            <td class="px-4 py-3 font-semibold">${u.role}</td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                u.status === 'approved' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' :
+                u.status === 'pending' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' :
+                'bg-red-500/15 text-red-500'
+              }">${u.status}</span>
+            </td>
+            <td class="px-4 py-3 text-right space-x-1">
+              ${approveBtns}
+              <button onclick="openEditUserModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-[11px] font-bold">Edit</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderAdminPhotoManager();
+    }
+
+    function approveUserAccount(userId, decision) {
+      if (state.currentUser?.role !== 'Admin') {
+        showToast('Only Admin can approve new staff accounts.', 'error');
+        return;
+      }
+      const user = state.users.find(u => u.id === userId);
+      if (user) {
+        user.status = decision;
+        saveState();
+        updateAdminNotificationBadges();
+        renderAdminView();
+        showToast(`User "${user.name}" marked as ${decision}`);
+      }
+    }
+
+    function openEditUserModal(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      openModal(
+        `Edit Staff Account: ${u.name}`,
+        `
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Full Name</label>
+              <input type="text" id="edit-u-name" value="${u.name}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Email</label>
+              <input type="email" id="edit-u-email" value="${u.email}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Password</label>
+              <input type="text" id="edit-u-pass" value="${u.password}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Phone Number</label>
+              <input type="text" id="edit-u-phone" value="${u.phone || ''}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Role</label>
+              <select id="edit-u-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs">
+                ${['Super Admin', 'Admin', 'Purchaser', 'Supply Buyer'].map(r => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        `,
+        `
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+          <button onclick="saveEditedUser('${u.id}')" class="px-4 py-2 rounded-xl bg-[#0B132B] text-white text-xs font-bold">Save Changes</button>
+        `
+      );
+    }
+
+    function saveEditedUser(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      u.name = document.getElementById('edit-u-name').value.trim();
+      u.email = document.getElementById('edit-u-email').value.trim().toLowerCase();
+      u.password = document.getElementById('edit-u-pass').value;
+      u.phone = document.getElementById('edit-u-phone').value.trim();
+      u.role = document.getElementById('edit-u-role').value;
+      saveState();
+      closeModal();
+      renderAdminView();
+      showToast('Staff details updated');
+    }
+
+    function renderAdminPhotoManager() {
+      const q = (document.getElementById('admin-photo-search')?.value || '').trim().toLowerCase();
+      const items = state.catalog.filter(i => !q || i.name.toLowerCase().includes(q) || i.category.toLowerCase().includes(q));
+      const grid = document.getElementById('admin-photo-grid');
+
+      grid.innerHTML = items.map(item => `
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${item.photoUrl
+              ? `<img src="${item.photoUrl}" class="w-10 h-10 rounded-lg object-cover shrink-0" />`
+              : `<div class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xl shrink-0">${item.emoji}</div>`
+            }
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${item.name}</div>
+              <div class="text-[10px] text-slate-400 truncate">${item.category}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <label class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[10px] font-bold cursor-pointer">
+              Upload
+              <input type="file" accept="image/*" onchange="uploadCatalogItemPhoto('${item.id}', event)" class="hidden" />
+            </label>
+            ${item.photoUrl ? `<button onclick="removeCatalogItemPhoto('${item.id}')" class="px-2 py-1 rounded-lg bg-red-600 text-white text-[10px] font-bold">Del</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function uploadCatalogItemPhoto(itemId, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const item = state.catalog.find(i => i.id === itemId);
+        if (item) {
+          item.photoUrl = ev.target.result;
+          saveState();
+          renderCurrentView();
+          showToast(`Photo updated for ${item.name}`);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeCatalogItemPhoto(itemId) {
+      const item = state.catalog.find(i => i.id === itemId);
+      if (item) {
+        item.photoUrl = '';
+        saveState();
+        renderCurrentView();
+        showToast(`Photo removed for ${item.name}`);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. MODAL HELPERS & BOOTSTRAP
+    // -------------------------------------------------------------------------
+    function openModal(title, bodyHtml, footerHtml) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-footer').innerHTML = footerHtml;
+      const modal = document.getElementById('custom-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      applyLanguage();
+      renderAuthOutlets();
+
+      if (state.currentUser) {
+        enterAppShell();
+      } else {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
